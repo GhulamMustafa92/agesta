@@ -1,6 +1,5 @@
 import express from "express";
 import dotenv from "dotenv";
-import dns from "node:dns";
 import connectDB from "./config/db.js";
 import authRouter from "./routes/auth.Routes.js";
 import cookieParser from "cookie-parser";
@@ -11,8 +10,6 @@ import updateRouter from "./routes/update.Routes.js";
 
 dotenv.config();
 
-dns.setServers(["8.8.8.8", "8.8.4.4"]);
-
 const app = express();
 
 app.use(express.json());
@@ -21,6 +18,7 @@ app.use(cookieParser());
 app.use(cors({
   origin: [
     "http://localhost:5173",
+    process.env.CLIENT_URL,
     process.env.FRONTEND_URL,
     process.env.ADMIN_URL
   ].filter(Boolean),
@@ -32,6 +30,19 @@ app.get("/", (req, res) => {
     success: true,
     message: "Backend is running successfully"
   });
+});
+
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    console.error("Database connection error:", error);
+    res.status(503).json({
+      success: false,
+      message: "Database connection unavailable",
+    });
+  }
 });
 
 app.use("/api/auth", authRouter);
